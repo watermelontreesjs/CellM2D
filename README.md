@@ -1,8 +1,8 @@
 # Cellmotif2domain
 
-Cellmotif2domain identifies spatial domains from single-cell spatial maps using recurrent cell-type motifs. It only requires spatial coordinates and cell-type labels. The method builds a sample-wise Delaunay graph, extracts graph-constrained cell-type motifs, calculates cell-level motif enrichment against a sample-specific null model, and clusters the resulting cell-by-motif matrix into spatial domains.
+Cellmotif2domain identifies spatial domains from single-cell spatial motifs using recurrent cell-type motifs. It only requires spatial coordinates and cell-type labels as input. The method builds a sample-wise Delaunay graph, extracts graph-constrained cell-type motifs, calculates cell-level motif enrichment against a sample-specific null model, and clusters the resulting cell-by-motif matrix into spatial domains.
 
-The package is designed for single-cell spatial proteomics, spatial transcriptomics after cell typing, and other imaging-based spatial omics datasets.
+The package is suited for single-cell spatial proteomics, spatial transcriptomics after cell typing, and other imaging-based spatial omics datasets.
 
 ## Installation
 
