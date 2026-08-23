@@ -1,0 +1,17 @@
+sample_id,cell_id,x,y,cell_type
+sample_1,cell_001,0.0,0.0,Tumor
+sample_1,cell_002,1.0,0.1,Tumor
+sample_1,cell_003,2.0,-0.1,Tumor
+sample_1,cell_004,0.2,1.1,Stroma
+sample_1,cell_005,1.2,1.0,Stroma
+sample_1,cell_006,2.2,1.2,Tumor
+sample_1,cell_007,0.1,2.1,T_cell
+sample_1,cell_008,1.0,2.2,T_cell
+sample_1,cell_009,2.1,2.0,Macrophage
+sample_1,cell_010,0.2,3.1,B_cell
+sample_1,cell_011,1.3,3.0,B_cell
+sample_1,cell_012,2.2,3.2,Macrophage
+sample_1,cell_013,3.1,0.1,Tumor
+sample_1,cell_014,3.2,1.1,Tumor
+sample_1,cell_015,3.1,2.2,Macrophage
+sample_1,cell_016,3.3,3.1,B_cell

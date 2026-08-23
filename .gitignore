@@ -1,0 +1,29 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+build/
+dist/
+.ipynb_checkpoints/
+
+# Local analysis outputs
+cellmotif2domain_output/
+outputs/
+*.log
+nohup.out
+
+# Large data and benchmark artifacts
+*.rds
+*.h5ad
+*.h5
+*.loom
+*.parquet
+*.npy
+*.npz
+*.csv.gz
+*.tsv.gz
+
+# Keep package examples explicit
+!examples/*.csv

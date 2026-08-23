@@ -1,0 +1,50 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cellmotif2domain"
+version = "0.1.0"
+description = "Spatial domain detection from cell-type motifs on single-cell spatial maps."
+readme = "README.md"
+requires-python = ">=3.9"
+license = {text = "MIT"}
+authors = [
+  {name = "Song Jinsheng"}
+]
+keywords = [
+  "spatial omics",
+  "spatial domains",
+  "cellular neighborhoods",
+  "motif enrichment",
+  "single-cell"
+]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Science/Research",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Topic :: Scientific/Engineering :: Bio-Informatics"
+]
+dependencies = [
+  "numpy>=1.23",
+  "pandas>=1.5",
+  "scipy>=1.9",
+  "scikit-learn>=1.2",
+  "matplotlib>=3.6",
+  "numba>=0.57",
+  "threadpoolctl>=3.1"
+]
+
+[project.urls]
+Homepage = "https://github.com/your-username/cellmotif2domain"
+Repository = "https://github.com/your-username/cellmotif2domain"
+
+[project.scripts]
+cellmotif2domain = "cellmotif2domain.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
