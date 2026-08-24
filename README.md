@@ -6,21 +6,19 @@ The package is suited for single-cell spatial proteomics, spatial transcriptomic
 
 ## Installation
 
-Install from a local checkout:
+Install from PyPI:
 
 ```bash
-cd cellmotif2domain
-pip install .
+pip install cellmotif2domain
 ```
 
-For editable development:
+Alternatively, install the latest version from GitHub:
 
 ```bash
-cd cellmotif2domain
-pip install -e .
+pip install git+https://github.com/watermelontreesjs/Cellmotif2domain.git
 ```
 
-Core dependencies are `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, `numba`, and `threadpoolctl`.
+Core dependencies are installed automatically, including `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, `numba`, and `threadpoolctl`.
 
 ## Input Data
 
@@ -59,60 +57,13 @@ If your columns have different names, pass them with `--x-col`, `--y-col`, `--sa
 
 ## Quick Start
 
-Run motif feature construction and domain calling in one command:
-
-```bash
-cellmotif2domain run \
-  --cell-table cells.csv \
-  --sample-col sample_id \
-  --cell-id-col cell_id \
-  --x-col x \
-  --y-col y \
-  --celltype-col cell_type \
-  --n-domains 8 \
-  --output-dir results/cellmotif2domain_k8 \
-  --walk-length 10 \
-  --walks-per-cell 100 \
-  --n-jobs 16 \
-  --export-csv
-```
-
-The `--export-csv` flag writes the final domain table and cell-by-motif matrix as CSV.GZ files for downstream analysis.
-
-## Two-Step Usage
-
-For exploring multiple `k` values, run motif construction once, then run domain calling repeatedly:
-
-```bash
-cellmotif2domain motifwalk \
-  --cell-table cells.csv \
-  --output-dir results/motifwalk_L10 \
-  --walk-length 10 \
-  --walks-per-cell 100 \
-  --motif-min-len 3 \
-  --motif-max-len 5 \
-  --max-selected-motifs 2000 \
-  --n-jobs 16 \
-  --export-csv
-
-cellmotif2domain domaincall \
-  --motif-dir results/motifwalk_L10 \
-  --n-domains 8 \
-  --export-csv
-
-cellmotif2domain domaincall \
-  --motif-dir results/motifwalk_L10 \
-  --n-domains 12 \
-  --export-csv
-```
-
-This is usually faster than rerunning the full workflow for every candidate `k`.
-
-## Python API
+Run motif construction and domain calling in one Python script:
 
 ```python
-from cellmotif2domain import Cellmotif2domain, MotifWalk, DomainCall
+from cellmotif2domain import Cellmotif2domain
 from cellmotif2domain import export_cell_by_motif_csv, export_domains_csv
+
+output_dir = "results/cellmotif2domain_k8"
 
 domains = Cellmotif2domain(
     "cells.csv",
@@ -122,7 +73,7 @@ domains = Cellmotif2domain(
     celltype_col="cell_type",
     sample_col="sample_id",
     cell_id_col="cell_id",
-    output_dir="results/cellmotif2domain_k8",
+    output_dir=output_dir,
     walk_length=10,
     walks_per_cell=100,
     motif_min_len=3,
@@ -133,8 +84,69 @@ domains = Cellmotif2domain(
     random_seed=42,
 )
 
-export_domains_csv("results/cellmotif2domain_k8", n_domains=8)
-export_cell_by_motif_csv("results/cellmotif2domain_k8")
+# Optional CSV exports for downstream analysis.
+export_domains_csv(output_dir, n_domains=8)
+export_cell_by_motif_csv(output_dir)
+```
+
+The returned `domains` object is a pandas DataFrame containing one row per cell and the predicted domain labels.
+
+## Two-Step Usage
+
+For exploring multiple `k` values, build the motif matrix once and call domains repeatedly:
+
+```python
+from cellmotif2domain import MotifWalk, DomainCall
+from cellmotif2domain import export_cell_by_motif_csv, export_domains_csv
+
+motif_dir = MotifWalk(
+    "cells.csv",
+    x_col="x",
+    y_col="y",
+    celltype_col="cell_type",
+    sample_col="sample_id",
+    cell_id_col="cell_id",
+    output_dir="results/motifwalk_L10",
+    walk_length=10,
+    walks_per_cell=100,
+    motif_min_len=3,
+    motif_max_len=5,
+    max_selected_motifs=2000,
+    enrichment=True,
+    n_jobs=16,
+    random_seed=42,
+)
+
+export_cell_by_motif_csv(motif_dir)
+
+for k in [8, 12, 16]:
+    DomainCall(motif_dir, n_domains=k, pca_components=30, random_seed=42)
+    export_domains_csv(motif_dir, n_domains=k)
+```
+
+This two-step workflow is recommended when comparing several candidate domain numbers.
+
+## Optional Command-Line Usage
+
+After installation, the package also provides a command-line interface. If the `cellmotif2domain` command is not found because your environment `PATH` is not updated, use `python -m cellmotif2domain.cli` instead.
+
+```bash
+python -m cellmotif2domain.cli run \
+  --cell-table cells.csv \
+  --sample-col sample_id \
+  --cell-id-col cell_id \
+  --x-col x \
+  --y-col y \
+  --celltype-col cell_type \
+  --n-domains 8 \
+  --output-dir results/cellmotif2domain_k8 \
+  --walk-length 10 \
+  --walks-per-cell 100 \
+  --motif-min-len 3 \
+  --motif-max-len 5 \
+  --max-selected-motifs 2000 \
+  --n-jobs 16 \
+  --export-csv
 ```
 
 The older internal name `SpaMotifDomain` is kept as an alias for compatibility, but new analyses should use `Cellmotif2domain`.
@@ -190,56 +202,3 @@ motif_0001|B_cell-T_cell-Macrophage
 ```
 
 Values are log2 enrichment scores when `--enrichment true` is used. A value above `0` means the motif is enriched relative to the sample-specific null expectation.
-
-## Algorithm Summary
-
-1. Build a Delaunay triangulation graph independently for each `sample_id`.
-2. Start graph-constrained self-avoiding random walks from each cell.
-3. Extract cell-type motif windows from each walk.
-4. Canonicalize motif direction so a motif and its reverse are treated as the same motif.
-5. Count motifs at the cell level.
-6. Estimate expected motif counts from sample-wise cell-type frequencies.
-7. Compute a sparse cell-by-motif log2 enrichment matrix.
-8. Reduce the motif matrix by PCA.
-9. Cluster cells with diagonal Gaussian mixture modeling and apply one round of spatial smoothing.
-
-## GitHub Release Checklist
-
-Before pushing this package to GitHub, keep raw data and large outputs out of the repository:
-
-```bash
-cd cellmotif2domain
-git init
-git add .
-git commit -m "Initial release of Cellmotif2domain"
-git branch -M main
-git remote add origin git@github.com:YOUR_USERNAME/cellmotif2domain.git
-git push -u origin main
-```
-
-Do not commit patient-level raw data, large matrices, private logs, tokens, or local result folders.
-
-## PyPI Packaging
-
-Build a source distribution and wheel:
-
-```bash
-cd cellmotif2domain
-python -m pip install build twine
-python -m build
-python -m twine check dist/*
-```
-
-Upload to TestPyPI first:
-
-```bash
-python -m twine upload --repository testpypi dist/*
-```
-
-Then install-test in a clean environment:
-
-```bash
-pip install -i https://test.pypi.org/simple/ cellmotif2domain
-```
-
-GitHub and PyPI use tokens or SSH keys; do not enter or share your GitHub password in scripts.
