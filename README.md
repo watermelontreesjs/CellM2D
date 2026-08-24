@@ -126,31 +126,6 @@ for k in [8, 12, 16]:
 
 This two-step workflow is recommended when comparing several candidate domain numbers.
 
-## Optional Command-Line Usage
-
-After installation, the package also provides a command-line interface. If the `cellmotif2domain` command is not found because your environment `PATH` is not updated, use `python -m cellmotif2domain.cli` instead.
-
-```bash
-python -m cellmotif2domain.cli run \
-  --cell-table cells.csv \
-  --sample-col sample_id \
-  --cell-id-col cell_id \
-  --x-col x \
-  --y-col y \
-  --celltype-col cell_type \
-  --n-domains 8 \
-  --output-dir results/cellmotif2domain_k8 \
-  --walk-length 10 \
-  --walks-per-cell 100 \
-  --motif-min-len 3 \
-  --motif-max-len 5 \
-  --max-selected-motifs 2000 \
-  --n-jobs 16 \
-  --export-csv
-```
-
-The older internal name `SpaMotifDomain` is kept as an alias for compatibility, but new analyses should use `Cellmotif2domain`.
-
 ## Main Parameters
 
 | Parameter | Default | Meaning |
