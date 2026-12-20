@@ -1,11 +1,10 @@
-"""Cellmotif2domain: motif-enrichment based spatial domain detection."""
+"""CellM2D: spatial domain detection using cell-type motif enrichment."""
 
-from .core import Cellmotif2domain, DomainCall, MotifWalk, SpaMotifDomain
+from .core import CellM2D, DomainCall, MotifWalk
 from .io import export_cell_by_motif_csv, export_domains_csv
 
 __all__ = [
-    "Cellmotif2domain",
-    "SpaMotifDomain",
+    "CellM2D",
     "MotifWalk",
     "DomainCall",
     "export_cell_by_motif_csv",

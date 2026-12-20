@@ -21,8 +21,8 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 os.environ.setdefault("MKL_NUM_THREADS", "1")
 os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
 os.environ.setdefault("NUMBA_THREADING_LAYER", "workqueue")
-os.environ.setdefault("NUMBA_CACHE_DIR", "/tmp/cellmotif2domain_numba")
-os.environ.setdefault("MPLCONFIGDIR", "/tmp/cellmotif2domain_mpl")
+os.environ.setdefault("NUMBA_CACHE_DIR", "/tmp/CellM2D_numba")
+os.environ.setdefault("MPLCONFIGDIR", "/tmp/CellM2D_mpl")
 
 import numpy as np
 import pandas as pd
@@ -587,7 +587,7 @@ if njit is not None:
 
 def require_numba_for_counting() -> None:
     if njit is None:
-        raise RuntimeError("Cellmotif2domain selected-motif counting requires numba for the optimized implementation.")
+        raise RuntimeError("CellM2D selected-motif counting requires numba for the optimized implementation.")
 
 
 def count_selected_motifs_global(
@@ -962,7 +962,7 @@ def MotifWalk(
     celltype_col: str = "cell_type",
     sample_col: str = "sample_id",
     cell_id_col: str | None = None,
-    output_dir: str | Path = "cellmotif2domain_output",
+    output_dir: str | Path = "CellM2D_output",
     walk_length: int = 10,
     walks_per_cell: int = 100,
     n_perm: int = 50,
@@ -1002,7 +1002,7 @@ def MotifWalk(
         cell_id_col=cell_id_col,
         output_dir=output_dir,
     )
-    log(f"Cells retained for Cellmotif2domain: {len(cells):,}; cell types={len(id_to_type):,}")
+    log(f"Cells retained for CellM2D: {len(cells):,}; cell types={len(id_to_type):,}")
     neighbors, distances, graph_summary = build_delaunay_graph(cells, edge_length_quantile=0.95, fallback_k=6)
     neighbors, distances = sort_neighbor_arrays(neighbors, distances)
     np.save(dirs["graphs"] / "spatial_delaunay_neighbors.npy", neighbors)
@@ -1287,7 +1287,7 @@ def pca_reduce_features(
 ) -> tuple[np.ndarray, pd.DataFrame]:
     n_components = min(int(n_components), max(1, x.shape[0] - 1), max(1, x.shape[1]))
     log(
-        "Running PCA on Cellmotif2domain enrichment matrix: "
+        "Running PCA on CellM2D enrichment matrix: "
         f"n_components={n_components}, dense_shape={x.shape[0]:,}x{x.shape[1]:,}"
     )
     start = time.perf_counter()
@@ -1333,17 +1333,17 @@ def DomainCall(
         feature_matrix_name = manifest.get("feature_matrix", feature_matrix_name)
     x = sparse.load_npz(motif_dir / "outputs" / "features" / feature_matrix_name).tocsr()
     log(
-        "Loaded Cellmotif2domain enrichment feature matrix: "
+        "Loaded CellM2D enrichment feature matrix: "
         f"file={feature_matrix_name}, shape={x.shape[0]:,}x{x.shape[1]:,}, nnz={x.nnz:,}"
     )
-    embedding_file = dirs["features"] / "cellmotif2domain_pca_embedding.npy"
+    embedding_file = dirs["features"] / "CellM2D_pca_embedding.npy"
     embedding, reduction_diagnostics = pca_reduce_features(x, int(pca_components), embedding_file)
-    reduction_file = dirs["features"] / "cellmotif2domain_reduction_diagnostics.tsv"
+    reduction_file = dirs["features"] / "CellM2D_reduction_diagnostics.tsv"
     reduction_diagnostics.to_csv(reduction_file, sep="\t", index=False)
 
     batch_size = min(8192, max(256, len(cells)))
     log(
-        "Clustering Cellmotif2domain PCA embedding: "
+        "Clustering CellM2D PCA embedding: "
         f"method=gmm_diag, k={n_domains}, cells={len(cells):,}, "
         f"dims={embedding.shape[1]}"
     )
@@ -1354,15 +1354,15 @@ def DomainCall(
         random_seed=int(random_seed),
         covariance_type="diag",
     )
-    cluster_file = dirs["domains"] / f"cellmotif2domain_cluster_diagnostics_k{n_domains}.tsv"
+    cluster_file = dirs["domains"] / f"CellM2D_cluster_diagnostics_k{n_domains}.tsv"
     cluster_diagnostics.to_csv(cluster_file, sep="\t", index=False)
     log(
-        "Cellmotif2domain clustering complete: "
+        "CellM2D clustering complete: "
         f"elapsed={time.perf_counter() - start:.2f}s, "
         "method=gmm_diag, "
         f"diagnostics={cluster_file}"
     )
-    log("Smoothing Cellmotif2domain labels: iterations=1")
+    log("Smoothing CellM2D labels: iterations=1")
     start = time.perf_counter()
     smoothed = smooth_labels_majority(raw, neighbors, int(n_domains), 1).astype(np.int16)
     log(f"Smoothing complete: elapsed={time.perf_counter() - start:.2f}s")
@@ -1370,18 +1370,18 @@ def DomainCall(
     for col in ["dataset_id", "true_domain", "true_domain_id"]:
         if col in cells.columns:
             out[col] = cells[col]
-    out["cellmotif2domain_raw"] = raw
-    out["cellmotif2domain_smoothed"] = smoothed
-    out_file = dirs["domains"] / f"cellmotif2domain_domains_k{n_domains}.tsv.gz"
-    log(f"Writing Cellmotif2domain domains: {out_file}")
+    out["CellM2D_raw"] = raw
+    out["CellM2D_smoothed"] = smoothed
+    out_file = dirs["domains"] / f"CellM2D_domains_k{n_domains}.tsv.gz"
+    log(f"Writing CellM2D domains: {out_file}")
     write_tsv_gz(out, out_file)
-    log("Plotting Cellmotif2domain smoothed labels")
-    plot_spatial_labels(cells, smoothed, dirs["figures"] / f"cellmotif2domain_smoothed_domain_k{n_domains}", f"Cellmotif2domain k={n_domains}")
+    log("Plotting CellM2D smoothed labels")
+    plot_spatial_labels(cells, smoothed, dirs["figures"] / f"CellM2D_smoothed_domain_k{n_domains}", f"CellM2D k={n_domains}")
     log(f"DomainCall complete: {out_file}")
     return out
 
 
-def Cellmotif2domain(
+def CellM2D(
     cell_table: str | Path,
     *,
     n_domains: int,
@@ -1390,7 +1390,7 @@ def Cellmotif2domain(
     celltype_col: str = "cell_type",
     sample_col: str = "sample_id",
     cell_id_col: str | None = None,
-    output_dir: str | Path = "cellmotif2domain_output",
+    output_dir: str | Path = "CellM2D_output",
     walk_length: int = 10,
     walks_per_cell: int = 100,
     n_perm: int = 50,
@@ -1403,6 +1403,7 @@ def Cellmotif2domain(
     max_selected_motifs: int = 2000,
     pca_components: int = 30,
 ) -> pd.DataFrame:
+    """Build motif features and return CellM2D_raw and CellM2D_smoothed labels per cell."""
     motif_dir = MotifWalk(
         cell_table,
         x_col=x_col,
@@ -1428,7 +1429,3 @@ def Cellmotif2domain(
         random_seed=random_seed,
         pca_components=pca_components,
     )
-
-
-# Backward-compatible alias for earlier internal scripts.
-SpaMotifDomain = Cellmotif2domain

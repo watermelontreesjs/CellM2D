@@ -3,7 +3,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "cellmotif2domain"
+name = "CellM2D"
 version = "0.1.0"
 description = "Spatial domain detection from cell-type motifs on single-cell spatial maps."
 readme = "README.md"
@@ -40,11 +40,12 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/your-username/cellmotif2domain"
-Repository = "https://github.com/your-username/cellmotif2domain"
+Homepage = "https://github.com/watermelontreesjs/CellM2D"
+Repository = "https://github.com/watermelontreesjs/CellM2D"
 
 [project.scripts]
-cellmotif2domain = "cellmotif2domain.cli:main"
+CellM2D = "CellM2D.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+include = ["CellM2D", "CellM2D.*"]

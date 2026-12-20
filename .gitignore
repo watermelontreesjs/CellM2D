@@ -9,7 +9,8 @@ dist/
 .ipynb_checkpoints/
 
 # Local analysis outputs
-cellmotif2domain_output/
+CellM2D_output/
+example_output/
 outputs/
 *.log
 nohup.out

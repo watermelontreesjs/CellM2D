@@ -1,179 +1,144 @@
-# Cellmotif2domain
+# CellM2D
 
-Cellmotif2domain identifies spatial domains from single-cell spatial motifs using recurrent cell-type motifs. It only requires spatial coordinates and cell-type labels as input. The method builds a sample-wise Delaunay graph, extracts graph-constrained cell-type motifs, calculates cell-level motif enrichment against a sample-specific null model, and clusters the resulting cell-by-motif matrix into spatial domains.
-
-The package is suited for single-cell spatial proteomics, spatial transcriptomics after cell typing, and other imaging-based spatial omics datasets.
+CellM2D identifies spatial domains from cell coordinates and cell-type labels.
+It constructs a separate Delaunay graph for each sample, extracts recurring
+cell-type sequences from self-avoiding walks and measures their enrichment
+relative to sample-specific cell-type frequencies. The main outputs are a
+spatial domain label for each cell and a cell-by-motif feature matrix.
 
 ## Installation
 
-Install from PyPI:
+Use Python 3.9 or later. To install the 0.1.0 release once available on PyPI:
 
 ```bash
-pip install cellmotif2domain
+python -m pip install CellM2D==0.1.0
 ```
 
-Alternatively, install the latest version from GitHub:
+To install directly from GitHub:
 
 ```bash
-pip install git+https://github.com/watermelontreesjs/Cellmotif2domain.git
+python -m pip install git+https://github.com/watermelontreesjs/CellM2D.git
 ```
 
-Core dependencies are installed automatically, including `numpy`, `pandas`, `scipy`, `scikit-learn`, `matplotlib`, `numba`, and `threadpoolctl`.
+Alternatively, from the root of a local checkout, run `python -m pip install .`.
+Python imports are case-sensitive: use `from CellM2D import CellM2D`.
 
-## Input Data
+## Input data
 
-Cellmotif2domain expects one cell-level table in CSV, CSV.GZ, TSV, TSV.GZ or Parquet format. Each row is one cell.
+Provide one row per cell. CellM2D reads CSV, compressed CSV, TSV, compressed TSV
+and Parquet files. Parquet requires a pandas-compatible engine such as `pyarrow`.
 
-Required columns:
-
-| Column | Meaning |
+| Column | Description |
 | --- | --- |
-| `sample_id` | Tissue section, FOV, core, or sample identifier. Graphs are built separately for each sample. |
-| `cell_id` | Unique cell identifier. |
-| `x` | Spatial x coordinate. |
-| `y` | Spatial y coordinate. |
-| `cell_type` | Cell-type label used for motif construction. |
+| `sample_id` | Tissue section, field of view or core. Use separate IDs for separate coordinate systems. |
+| `cell_id` | Cell identifier, unique within a sample. Generated if omitted. |
+| `x`, `y` | Numeric cell coordinates in the same units. |
+| `cell_type` | Cell-type annotation used to construct motifs. |
 
-Optional columns:
-
-| Column | Meaning |
-| --- | --- |
-| `dataset_id` | Dataset or cohort name. |
-| `true_domain` | Reference spatial-domain annotation, if available. |
-| `true_domain_id` | Numeric reference-domain annotation, if available. |
-
-Example:
+Example rows from [example_cells.csv](https://github.com/watermelontreesjs/CellM2D/blob/main/examples/example_cells.csv):
 
 ```csv
 sample_id,cell_id,x,y,cell_type
 sample_1,cell_001,0.0,0.0,Tumor
 sample_1,cell_002,1.0,0.1,Tumor
-sample_1,cell_003,0.2,1.1,Stroma
-sample_1,cell_004,1.2,1.0,T_cell
-sample_2,cell_001,0.1,0.2,B_cell
+sample_1,cell_003,2.0,-0.1,Tumor
+sample_1,cell_004,0.2,1.1,Stroma
 ```
 
-If your columns have different names, pass them with `--x-col`, `--y-col`, `--sample-col`, `--cell-id-col`, and `--celltype-col`.
+Use `sample_col`, `cell_id_col`, `x_col`, `y_col` and `celltype_col` to specify
+different column names. Optional `dataset_id`, `true_domain` and `true_domain_id`
+columns are carried through to the domain table but do not determine the clusters.
 
-## Quick Start
+## Quick start
 
-Run motif construction and domain calling in one Python script:
+Run the following from the repository root using the complete example file,
+or replace the input path with your own cell table and set `n_domains`.
 
 ```python
-from cellmotif2domain import Cellmotif2domain
-from cellmotif2domain import export_cell_by_motif_csv, export_domains_csv
+from CellM2D import CellM2D, export_cell_by_motif_csv, export_domains_csv
 
-output_dir = "results/cellmotif2domain_k8"
-
-domains = Cellmotif2domain(
-    "cells.csv",
-    n_domains=8,
-    x_col="x",
-    y_col="y",
-    celltype_col="cell_type",
-    sample_col="sample_id",
-    cell_id_col="cell_id",
+output_dir = "CellM2D_output"
+domains = CellM2D(
+    "examples/example_cells.csv",
+    n_domains=3,
     output_dir=output_dir,
     walk_length=10,
     walks_per_cell=100,
     motif_min_len=3,
     motif_max_len=5,
-    max_selected_motifs=2000,
     enrichment=True,
-    n_jobs=16,
     random_seed=42,
 )
 
-# Optional CSV exports for downstream analysis.
-export_domains_csv(output_dir, n_domains=8)
-export_cell_by_motif_csv(output_dir)
+print(domains[["sample_id", "cell_id", "CellM2D_raw", "CellM2D_smoothed"]].head())
+print(export_domains_csv(output_dir, n_domains=3))
+print(export_cell_by_motif_csv(output_dir))
 ```
 
-The returned `domains` object is a pandas DataFrame containing one row per cell and the predicted domain labels.
+The function returns a pandas DataFrame. The two export functions write
+compressed CSV files and return their paths.
 
-## Two-Step Usage
+## Two-step usage
 
-For exploring multiple `k` values, build the motif matrix once and call domains repeatedly:
+To compare several domain counts, run `MotifWalk` once. Each call to
+`DomainCall` reuses the same motif matrix and saves a separate domain table.
 
 ```python
-from cellmotif2domain import MotifWalk, DomainCall
-from cellmotif2domain import export_cell_by_motif_csv, export_domains_csv
+from CellM2D import MotifWalk, DomainCall, export_cell_by_motif_csv, export_domains_csv
 
 motif_dir = MotifWalk(
-    "cells.csv",
-    x_col="x",
-    y_col="y",
-    celltype_col="cell_type",
-    sample_col="sample_id",
-    cell_id_col="cell_id",
-    output_dir="results/motifwalk_L10",
+    "examples/example_cells.csv",
+    output_dir="CellM2D_output",
     walk_length=10,
     walks_per_cell=100,
     motif_min_len=3,
     motif_max_len=5,
-    max_selected_motifs=2000,
     enrichment=True,
-    n_jobs=16,
     random_seed=42,
 )
-
 export_cell_by_motif_csv(motif_dir)
 
-for k in [8, 12, 16]:
-    DomainCall(motif_dir, n_domains=k, pca_components=30, random_seed=42)
+for k in [2, 3, 4]:
+    domains = DomainCall(motif_dir, n_domains=k, pca_components=30, random_seed=42)
     export_domains_csv(motif_dir, n_domains=k)
 ```
 
-This two-step workflow is recommended when comparing several candidate domain numbers.
-
-## Main Parameters
+## Main parameters
 
 | Parameter | Default | Meaning |
-| --- | ---: | --- |
-| `--n-domains` | required | Number of spatial domains to call. |
-| `--walk-length` | `10` | Length of graph-constrained random walks. |
-| `--walks-per-cell` | `100` | Number of seeded walks requested per cell. |
-| `--motif-min-len` | `3` | Minimum cell-type motif length. |
-| `--motif-max-len` | `walk_length / 2`, capped at `10` | Maximum motif length. |
-| `--max-selected-motifs` | `2000` | Number of selected motif features used for clustering. |
-| `--enrichment` | `true` | Use analytic null-model log2 enrichment instead of raw log2 counts. |
-| `--pca-components` | `30` | PCA dimensions before clustering. |
-| `--n-jobs` | auto | CPU threads for motif counting. |
-| `--save-walks` | off | Save raw walk paths. This can be large. |
+| --- | --- | --- |
+| `n_domains` | Required for domain calling | Number of spatial domains. |
+| `walk_length` | `10` | Maximum number of cells in each walk, including the starting cell. |
+| `walks_per_cell` | `100` | Number of walks initiated at each cell. |
+| `motif_min_len` | `3` | Shortest motif in cells. |
+| `motif_max_len` | `None` | By default, half the walk length rounded down, subject to the minimum length and a cap of 10. |
+| `max_selected_motifs` | `2000` | Maximum number of motif features retained. |
+| `enrichment` | `True` | Use log2 enrichment; set to `False` for log-transformed counts. |
+| `pca_components` | `30` | Number of principal components before clustering. |
+| `n_jobs` | `None` | Worker count for motif counting, selected automatically if omitted. |
+| `random_seed` | `42` | Seed for walk sampling and clustering. |
+| `save_walks` | `False` | Save sampled paths to disk. This can require substantial space. |
 
-Recommended starting point: `walk_length=10`, `walks_per_cell=100`, `motif_min_len=3`, `motif_max_len=5`, `enrichment=true`, and `max_selected_motifs=2000`.
+## Output files
 
-## Output Files
-
-For an output directory such as `results/cellmotif2domain_k8`, the main files are:
+Paths are relative to the chosen output directory. Replace `{k}` with the
+number of domains, for example `3` in the quick start.
 
 | File | Description |
 | --- | --- |
-| `metadata/spatial_cells.tsv.gz` | Cleaned input cell table with encoded cell types. |
-| `outputs/graphs/spatial_delaunay_neighbors.npy` | Delaunay graph neighbor array. |
-| `outputs/graphs/spatial_delaunay_graph_summary.tsv` | Per-sample graph summary. |
-| `outputs/motifs/motif_counts_L*_L*.tsv.gz` | Global candidate motif counts. |
-| `outputs/motifs/selected_motif_features.tsv` | Selected motifs with motif sequence and count/prevalence metadata. |
-| `outputs/motifs/selected_motif_analytic_background.tsv` | Observed/expected motif counts under the analytic null model. |
-| `outputs/features/cell_selected_motif_counts.npz` | Sparse cell-by-motif count matrix. |
-| `outputs/features/cell_selected_motif_log2_enrichment.npz` | Sparse cell-by-motif log2 enrichment matrix. |
-| `outputs/features/cell_by_motif_matrix.csv.gz` | CSV export of the selected cell-by-motif matrix when `--export-csv` is used. |
-| `outputs/domains/cellmotif2domain_domains_k*.tsv.gz` | Domain assignments per cell. |
-| `outputs/domains/cellmotif2domain_domains_k*.csv.gz` | CSV export of domain assignments when `--export-csv` is used. |
-| `outputs/figures/cellmotif2domain_smoothed_domain_k*.pdf` | Spatial domain map as editable PDF. |
+| `outputs/domains/CellM2D_domains_k{k}.csv.gz` | Per-cell labels written by `export_domains_csv`. |
+| `outputs/features/cell_by_motif_matrix.csv.gz` | Cell metadata and motif scores written by `export_cell_by_motif_csv`. |
+| `outputs/domains/CellM2D_domains_k{k}.tsv.gz` | Native domain assignments. |
+| `outputs/figures/CellM2D_smoothed_domain_k{k}.pdf` | Spatial map of smoothed labels. |
+| `outputs/motifs/selected_motif_features.tsv` | Motif sequences and feature metadata. |
+| `outputs/features/cell_selected_motif_log2_enrichment.npz` | Sparse matrix in enrichment mode. |
+| `outputs/features/cell_selected_motif_counts.npz` | Sparse motif counts. |
+| `run_manifest.json` | Sampling parameters and selected feature matrix. |
 
-The domain table contains:
-
-| Column | Meaning |
-| --- | --- |
-| `cell_id`, `sample_id`, `x`, `y`, `cell_type` | Cell metadata. |
-| `cellmotif2domain_raw` | Cluster label before spatial smoothing. |
-| `cellmotif2domain_smoothed` | Cluster label after one round of Delaunay-neighbor majority smoothing. |
-
-The cell-by-motif CSV uses columns named like:
-
-```text
-motif_0001|B_cell-T_cell-Macrophage
-```
-
-Values are log2 enrichment scores when `--enrichment true` is used. A value above `0` means the motif is enriched relative to the sample-specific null expectation.
+`CellM2D_raw` contains cluster assignments before smoothing. `CellM2D_smoothed`
+contains labels after one round of majority voting on the spatial graph.
+Use `sample_id` and `cell_id` together to match the domain and motif tables.
+Motif columns are named like `motif_0001|B_cell T_cell Macrophage`. Positive
+log2 enrichment scores indicate more occurrences than expected under the
+sample-specific null model. For large datasets, use the sparse matrix instead
+of exporting a dense CSV.

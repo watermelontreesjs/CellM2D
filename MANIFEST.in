@@ -1,3 +1,3 @@
 include README.md
 include LICENSE
-recursive-include examples *.csv *.py *.sh
+recursive-include examples *.csv *.sh

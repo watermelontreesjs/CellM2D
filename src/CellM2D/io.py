@@ -26,18 +26,25 @@ def export_domains_csv(
     n_domains: int,
     output_file: str | Path | None = None,
 ) -> Path:
-    """Export domain assignments from Cellmotif2domain TSV.GZ output to CSV.GZ."""
-    motif_dir = Path(motif_dir)
-    input_file = motif_dir / "outputs" / "domains" / f"cellmotif2domain_domains_k{int(n_domains)}.tsv.gz"
+    """Export domain assignments, normalizing older output prefixes to CellM2D."""
+    domain_dir = Path(motif_dir) / "outputs" / "domains"
+    suffix = f"_domains_k{int(n_domains)}.tsv.gz"
+    input_file = domain_dir / f"CellM2D{suffix}"
     if not input_file.exists():
-        legacy_file = motif_dir / "outputs" / "domains" / f"spamotifdomain_domains_k{int(n_domains)}.tsv.gz"
-        if legacy_file.exists():
-            input_file = legacy_file
-    if not input_file.exists():
-        raise FileNotFoundError(f"Domain output not found for k={n_domains}: {input_file}")
-    output_path = Path(output_file) if output_file is not None else input_file.with_suffix("").with_suffix(".csv.gz")
+        # A pre-rename run may have a different prefix. Never guess between runs.
+        candidates = list(domain_dir.glob(f"*{suffix}"))
+        if not candidates:
+            raise FileNotFoundError(f"Domain output not found for k={n_domains}: {input_file}")
+        if len(candidates) > 1:
+            raise ValueError(f"Multiple domain outputs for k={n_domains} in {domain_dir}")
+        input_file = candidates[0]
+    prefix = input_file.name.removesuffix(suffix)
+    labels = {f"{prefix}_{key}": f"CellM2D_{key}" for key in ("raw", "smoothed")}
+    domains = pd.read_csv(input_file, sep="\t", low_memory=False)
+    domains = domains.rename(columns=labels, errors="raise")
+    output_path = Path(output_file) if output_file is not None else domain_dir / f"CellM2D_domains_k{int(n_domains)}.csv.gz"
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    pd.read_csv(input_file, sep="\t", low_memory=False).to_csv(output_path, index=False, compression="gzip")
+    domains.to_csv(output_path, index=False, compression="gzip")
     return output_path
 
 

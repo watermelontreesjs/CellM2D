@@ -3,7 +3,7 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from .core import Cellmotif2domain, DomainCall, MotifWalk
+from .core import CellM2D, DomainCall, MotifWalk
 from .io import export_cell_by_motif_csv, export_domains_csv
 
 
@@ -25,7 +25,7 @@ def add_input_args(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--celltype-col", default="cell_type")
     parser.add_argument("--sample-col", default="sample_id")
     parser.add_argument("--cell-id-col", default="cell_id")
-    parser.add_argument("--output-dir", default="cellmotif2domain_output")
+    parser.add_argument("--output-dir", default="CellM2D_output")
 
 
 def add_motif_args(parser: argparse.ArgumentParser) -> None:
@@ -47,8 +47,8 @@ def add_domain_args(parser: argparse.ArgumentParser) -> None:
 
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
-        prog="cellmotif2domain",
-        description="Cellmotif2domain: spatial domain detection from cell coordinates and cell-type labels.",
+        prog="CellM2D",
+        description="CellM2D: spatial domain detection from cell coordinates and cell-type labels.",
     )
     subparsers = parser.add_subparsers(dest="command", required=True)
 
@@ -84,7 +84,7 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.command == "run":
-        Cellmotif2domain(
+        CellM2D(
             args.cell_table,
             n_domains=args.n_domains,
             x_col=args.x_col,

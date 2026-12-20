@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-cellmotif2domain run \
+CellM2D run \
   --cell-table examples/example_cells.csv \
   --n-domains 3 \
   --output-dir example_output \
